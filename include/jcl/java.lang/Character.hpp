@@ -5,6 +5,7 @@
 #define JCL_JAVA_LANG_CHARACTER_HPP
 
 #include <cstdint>
+#include <jcl/java.lang/Comparable.hpp>
 #include <jcl/java.lang/Object.hpp>
 
 namespace jcl {
@@ -12,7 +13,7 @@ namespace java {
 namespace lang {
 
 /// Java SE wrapper for a UTF-16 code unit; digit conversion uses Unicode 13.0.
-class JCL_API Character final : public Object {
+class JCL_API Character final : public Object, public Comparable<Character> {
 public:
     explicit Character(char16_t value) noexcept;
 
@@ -29,7 +30,7 @@ public:
     std::u16string toString() const override;
     using Object::equals;
     bool equals(const Object& other) const noexcept override;
-    int compareTo(const Character& other) const noexcept;
+    int compareTo(const Character& other) const noexcept override;
     std::int32_t hashCode() const noexcept override;
 
 private:

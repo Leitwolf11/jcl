@@ -4,9 +4,12 @@
 #include <cstdlib>
 #include <iostream>
 #include <jcl/java.lang/Boolean.hpp>
+#include <jcl/java.lang/Byte.hpp>
 #include <jcl/java.lang/Character.hpp>
+#include <jcl/java.lang/Comparable.hpp>
 #include <jcl/java.lang/Integer.hpp>
 #include <jcl/java.lang/Long.hpp>
+#include <jcl/java.lang/Short.hpp>
 #include <type_traits>
 
 namespace {
@@ -16,6 +19,9 @@ public:
     static void run();
 
 private:
+    static void smallNumbers();
+    static void comparables();
+
     static void check(bool result, const char* description)
     {
         if (!result) {
@@ -34,7 +40,73 @@ private:
         }
         check(false, description);
     }
+
+    template<class T>
+    static void comparesAs(const jcl::java::lang::Object& left, const T& right, int expected)
+    {
+        const auto* comparable = dynamic_cast<const jcl::java::lang::Comparable<T>*>(&left);
+        check(comparable && comparable->compareTo(right) == expected, "Comparable interface dispatch");
+    }
 };
+
+void LangTests::smallNumbers()
+{
+    using namespace jcl::java::lang;
+
+    static_assert(std::is_final<Byte>::value && std::is_final<Short>::value, "Java final wrappers");
+    const Byte byte{Byte::MIN_VALUE};
+    const Number& byteNumber = byte;
+    const std::int8_t* volatile byteMax = &Byte::MAX_VALUE;
+    check(*byteMax == 127 && Byte::SIZE == 8 && Byte::BYTES == 1, "Byte constants");
+    check(byteNumber.byteValue() == -128 && byteNumber.shortValue() == -128 && byteNumber.intValue() == -128
+          && byteNumber.longValue() == -128 && byteNumber.floatValue() == -128.0f
+          && byteNumber.doubleValue() == -128.0, "Byte conversions through Number");
+    check(byte.equals(Byte{-128}) && !byte.equals(Short{-128}) && !byte.equals(nullptr), "Byte equality");
+    check(byte.hashCode() == -128 && byte.toString() == u"-128" && Byte::toString(127) == u"127"
+          && Byte::compare(127, -128) == 255, "Byte utilities");
+    check(Byte::parseByte(u"-128") == Byte::MIN_VALUE && Byte::parseByte(u"+\uFF17f", 16) == Byte::MAX_VALUE
+          && Byte::parseByte(std::u16string{u'\u0661', u'\u0662', u'\u0667'}) == 127, "Byte parsing");
+    rejects([] { Byte::parseByte(u"128"); }, "positive byte overflow");
+    rejects([] { Byte::parseByte(std::u16string{u"-129"}); }, "negative byte overflow");
+    rejects([] { Byte::parseByte(u"80", 16); }, "byte hexadecimal overflow");
+    rejects([] { Byte::parseByte(u"1", 1); }, "invalid byte radix");
+    rejects([] { Byte::parseByte(nullptr); }, "null byte");
+
+    const Short shortBox{-32640};
+    const Number& shortNumber = shortBox;
+    const std::int16_t* volatile shortMax = &Short::MAX_VALUE;
+    check(*shortMax == 32767 && Short::SIZE == 16 && Short::BYTES == 2, "Short constants");
+    check(shortNumber.byteValue() == -128 && Short{-129}.byteValue() == 127 && shortNumber.shortValue() == -32640
+          && shortNumber.intValue() == -32640 && shortNumber.longValue() == -32640
+          && shortNumber.floatValue() == -32640.0f && shortNumber.doubleValue() == -32640.0,
+          "Short conversions through Number");
+    check(shortBox.equals(Short{-32640}) && !shortBox.equals(Integer{-32640}), "Short equality");
+    check(shortBox.hashCode() == -32640 && shortBox.toString() == u"-32640" && Short::toString(32767) == u"32767"
+          && Short::compare(32767, -32768) == 65535, "Short utilities");
+    check(Short::parseShort(u"-32768") == Short::MIN_VALUE && Short::parseShort(u"+7FfF", 16) == Short::MAX_VALUE
+          && Short::parseShort(std::u16string{u"+\uFF12\u0661"}) == 21, "Short parsing");
+    rejects([] { Short::parseShort(u"32768"); }, "positive short overflow");
+    rejects([] { Short::parseShort(std::u16string{u"-32769"}); }, "negative short overflow");
+    rejects([] { Short::parseShort(u"2147483648"); }, "short input larger than int");
+    rejects([] { Short::parseShort(u"1", 37); }, "invalid short radix");
+    rejects([] { Short::parseShort(std::u16string{u'1', u'\0', u'2'}); }, "embedded NUL short");
+    rejects([] { Short::parseShort(u"\U0001D7E1"); }, "short supplementary digit");
+    rejects([] { Short::parseShort(nullptr); }, "null short");
+}
+
+void LangTests::comparables()
+{
+    using namespace jcl::java::lang;
+
+    static_assert(std::is_abstract<Comparable<Integer>>::value, "Comparable must stay abstract");
+    static_assert(!std::is_base_of<Object, Comparable<Integer>>::value, "Comparable is independent of Object");
+    comparesAs(Boolean{true}, Boolean{false}, 1);
+    comparesAs(Character{u'a'}, Character{u'c'}, -2);
+    comparesAs(Byte{Byte::MIN_VALUE}, Byte{Byte::MAX_VALUE}, -255);
+    comparesAs(Short{Short::MIN_VALUE}, Short{Short::MAX_VALUE}, -65535);
+    comparesAs(Integer{42}, Integer{42}, 0);
+    comparesAs(Long{Long::MIN_VALUE}, Long{Long::MAX_VALUE}, -1);
+}
 
 void LangTests::run()
 {
@@ -46,6 +118,8 @@ void LangTests::run()
                   !std::is_final<NumberFormatException>::value, "Java extensible types");
     static_assert(std::is_final<Boolean>::value && std::is_final<Character>::value &&
                   std::is_final<Integer>::value && std::is_final<Long>::value, "Java final wrappers");
+    smallNumbers();
+    comparables();
     const Object first;
     const Object second;
     check(first.equals(first) && !first.equals(second) && !first.equals(nullptr), "Object identity");

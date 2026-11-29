@@ -5,6 +5,7 @@
 #define JCL_JAVA_LANG_LONG_HPP
 
 #include <cstdint>
+#include <jcl/java.lang/Comparable.hpp>
 #include <jcl/java.lang/Exceptions.hpp>
 #include <jcl/java.lang/Number.hpp>
 #include <limits>
@@ -15,7 +16,7 @@ namespace java {
 namespace lang {
 
 /// Java SE wrapper for a signed 64-bit value.
-class JCL_API Long final : public Object, public Number {
+class JCL_API Long final : public Object, public Number, public Comparable<Long> {
 public:
     explicit Long(std::int64_t value) noexcept;
 
@@ -31,7 +32,7 @@ public:
     std::u16string toString() const override;
     using Object::equals;
     bool equals(const Object& other) const noexcept override;
-    int compareTo(const Long& other) const noexcept;
+    int compareTo(const Long& other) const noexcept override;
     std::int32_t hashCode() const noexcept override;
 
     /// Parses signed UTF-16 text. Throws NumberFormatException on invalid input or overflow.

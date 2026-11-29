@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: GPL-2.0-only WITH Classpath-exception-2.0
 
 #include <cmath>
+#include <jcl/java.lang/Byte.hpp>
 #include <jcl/java.lang/Character.hpp>
 #include <jcl/java.lang/Integer.hpp>
 #include <jcl/java.lang/Long.hpp>
+#include <jcl/java.lang/Short.hpp>
 #include <type_traits>
 
 namespace jcl {
@@ -48,6 +50,15 @@ public:
             throw NumberFormatException("null");
         }
         return parse<Int>(text, std::char_traits<char16_t>::length(text), radix);
+    }
+
+    template<class Int>
+    static Int checkedRange(std::int32_t value)
+    {
+        if (value < (std::numeric_limits<Int>::min)() || value > (std::numeric_limits<Int>::max)()) {
+            throw NumberFormatException("value out of range");
+        }
+        return static_cast<Int>(value);
     }
 
     template<class Int>
@@ -145,6 +156,14 @@ std::int16_t Number::shortValue() const
     return NumericSupport::narrow<std::int16_t>(intValue());
 }
 
+constexpr std::int8_t Byte::MIN_VALUE;
+constexpr std::int8_t Byte::MAX_VALUE;
+constexpr int Byte::SIZE;
+constexpr int Byte::BYTES;
+constexpr std::int16_t Short::MIN_VALUE;
+constexpr std::int16_t Short::MAX_VALUE;
+constexpr int Short::SIZE;
+constexpr int Short::BYTES;
 constexpr std::int32_t Integer::MIN_VALUE;
 constexpr std::int32_t Integer::MAX_VALUE;
 constexpr int Integer::SIZE;
@@ -153,6 +172,162 @@ constexpr std::int64_t Long::MIN_VALUE;
 constexpr std::int64_t Long::MAX_VALUE;
 constexpr int Long::SIZE;
 constexpr int Long::BYTES;
+
+Byte::Byte(std::int8_t value) noexcept : value_(value) {}
+
+std::int8_t Byte::byteValue() const noexcept
+{
+    return value_;
+}
+
+std::int16_t Byte::shortValue() const noexcept
+{
+    return value_;
+}
+
+std::int32_t Byte::intValue() const noexcept
+{
+    return value_;
+}
+
+std::int64_t Byte::longValue() const noexcept
+{
+    return value_;
+}
+
+float Byte::floatValue() const noexcept
+{
+    return value_;
+}
+
+double Byte::doubleValue() const noexcept
+{
+    return value_;
+}
+
+std::u16string Byte::toString() const
+{
+    return toString(value_);
+}
+
+bool Byte::equals(const Object& other) const noexcept
+{
+    const auto* boxed = dynamic_cast<const Byte*>(&other);
+    return boxed != nullptr && value_ == boxed->value_;
+}
+
+int Byte::compareTo(const Byte& other) const noexcept
+{
+    return compare(value_, other.value_);
+}
+
+std::int32_t Byte::hashCode() const noexcept
+{
+    return hashCode(value_);
+}
+
+std::int8_t Byte::parseByte(const char16_t* text, int radix)
+{
+    return NumericSupport::checkedRange<std::int8_t>(Integer::parseInt(text, radix));
+}
+
+std::int8_t Byte::parseByte(const std::u16string& text, int radix)
+{
+    return NumericSupport::checkedRange<std::int8_t>(Integer::parseInt(text, radix));
+}
+
+std::u16string Byte::toString(std::int8_t value)
+{
+    return Integer::toString(value);
+}
+
+int Byte::compare(std::int8_t left, std::int8_t right) noexcept
+{
+    return static_cast<int>(left) - static_cast<int>(right);
+}
+
+std::int32_t Byte::hashCode(std::int8_t value) noexcept
+{
+    return value;
+}
+
+Short::Short(std::int16_t value) noexcept : value_(value) {}
+
+std::int8_t Short::byteValue() const noexcept
+{
+    return NumericSupport::narrow<std::int8_t>(value_);
+}
+
+std::int16_t Short::shortValue() const noexcept
+{
+    return value_;
+}
+
+std::int32_t Short::intValue() const noexcept
+{
+    return value_;
+}
+
+std::int64_t Short::longValue() const noexcept
+{
+    return value_;
+}
+
+float Short::floatValue() const noexcept
+{
+    return value_;
+}
+
+double Short::doubleValue() const noexcept
+{
+    return value_;
+}
+
+std::u16string Short::toString() const
+{
+    return toString(value_);
+}
+
+bool Short::equals(const Object& other) const noexcept
+{
+    const auto* boxed = dynamic_cast<const Short*>(&other);
+    return boxed != nullptr && value_ == boxed->value_;
+}
+
+int Short::compareTo(const Short& other) const noexcept
+{
+    return compare(value_, other.value_);
+}
+
+std::int32_t Short::hashCode() const noexcept
+{
+    return hashCode(value_);
+}
+
+std::int16_t Short::parseShort(const char16_t* text, int radix)
+{
+    return NumericSupport::checkedRange<std::int16_t>(Integer::parseInt(text, radix));
+}
+
+std::int16_t Short::parseShort(const std::u16string& text, int radix)
+{
+    return NumericSupport::checkedRange<std::int16_t>(Integer::parseInt(text, radix));
+}
+
+std::u16string Short::toString(std::int16_t value)
+{
+    return Integer::toString(value);
+}
+
+int Short::compare(std::int16_t left, std::int16_t right) noexcept
+{
+    return static_cast<int>(left) - static_cast<int>(right);
+}
+
+std::int32_t Short::hashCode(std::int16_t value) noexcept
+{
+    return value;
+}
 
 Integer::Integer(std::int32_t value) noexcept : value_(value) {}
 

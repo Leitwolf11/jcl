@@ -4,6 +4,7 @@
 #ifndef JCL_JAVA_LANG_BOOLEAN_HPP
 #define JCL_JAVA_LANG_BOOLEAN_HPP
 
+#include <jcl/java.lang/Comparable.hpp>
 #include <jcl/java.lang/Object.hpp>
 #include <string>
 
@@ -12,7 +13,7 @@ namespace java {
 namespace lang {
 
 /// Java SE wrapper for a boolean value.
-class JCL_API Boolean final : public Object {
+class JCL_API Boolean final : public Object, public Comparable<Boolean> {
 public:
     explicit Boolean(bool value) noexcept;
 
@@ -27,7 +28,7 @@ public:
     std::u16string toString() const override;
     using Object::equals;
     bool equals(const Object& other) const noexcept override;
-    int compareTo(const Boolean& other) const noexcept;
+    int compareTo(const Boolean& other) const noexcept override;
     std::int32_t hashCode() const noexcept override;
 
 private:
