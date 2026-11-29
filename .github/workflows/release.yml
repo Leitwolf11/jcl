@@ -5,6 +5,7 @@ name: Release
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -26,6 +27,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Require a version-matched annotated tag on a green main commit
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -39,6 +41,9 @@ jobs:
             echo "CI on main must finish successfully before publishing $GITHUB_REF_NAME."
             exit 1
           }
+      - name: Validate version for a packaging dry run
+        if: github.event_name == 'workflow_dispatch'
+        run: python3 tools/version.py
 
   linux:
     name: Build (${{ matrix.target }})
@@ -157,6 +162,7 @@ jobs:
 
   publish:
     name: Sign and publish GitHub release
+    if: github.event_name == 'push'
     needs: [validate, linux, macos, windows, docs]
     runs-on: ubuntu-24.04
     environment: release

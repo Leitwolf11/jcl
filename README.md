@@ -90,8 +90,9 @@ Configure the `release` environment with `JCL_RELEASE_GPG_FINGERPRINT`,
 Store the fingerprint as a variable and the armored private key and passphrase
 as secrets. To release a green `main` commit, use `git tag -a "v$(cat VERSION)"`
 and push that tag. The release workflow builds both library variants, runs
-tests, and publishes the verified and signed asset set. The public key is
-published as `JDK-release-keys.asc`.
+tests, and publishes the verified and signed asset set. A manual run of the
+workflow builds the same archives without signing or publishing them. The
+public key is published as `JDK-release-keys.asc`.
 
 Linux release builds use glibc 2.28 (x86-64, ARM64, RV64GC/LP64D) or musl 1.1.19
 (x86-64, ARM64) sysroots. Linux C++ consumers need a compatible libstdc++
