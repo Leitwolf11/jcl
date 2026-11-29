@@ -1,0 +1,198 @@
+# SPDX-FileCopyrightText: 2026 JCL's Contributors
+# SPDX-License-Identifier: GPL-2.0-only WITH Classpath-exception-2.0
+
+name: Release
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate release tag
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require a version-matched annotated tag on a green main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/version.py --tag "$GITHUB_REF_NAME"
+          [[ $(git cat-file -t "$GITHUB_REF") == tag ]]
+          git merge-base --is-ancestor HEAD origin/main
+          commit=$(git rev-parse HEAD)
+          result=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=push&branch=main&head_sha=$commit&per_page=1" \
+            --jq '.workflow_runs[0].conclusion')
+          [[ "$result" == success ]] || {
+            echo "CI on main must finish successfully before publishing $GITHUB_REF_NAME."
+            exit 1
+          }
+
+  linux:
+    name: Build (${{ matrix.target }})
+    needs: validate
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - x86_64-unknown-linux-gnu
+          - aarch64-unknown-linux-gnu
+          - riscv64-unknown-linux-gnu
+          - x86_64-unknown-linux-musl
+          - aarch64-unknown-linux-musl
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and run tests against the baseline sysroot
+        env:
+          JCL_TARGET: ${{ matrix.target }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm qemu-user
+          bash tools/linux-release.sh "$JCL_TARGET"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error
+
+  macos:
+    name: Build (${{ matrix.target }})
+    needs: validate
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: arm64-apple-darwin, runner: macos-15}
+          - {target: x86_64-apple-darwin, runner: macos-15-intel}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build, test and package
+        env:
+          MACOSX_DEPLOYMENT_TARGET: '14.0'
+          JCL_TARGET: ${{ matrix.target }}
+        run: |
+          [[ "$(uname -m)" == "${JCL_TARGET%%-*}" ]]
+          brew list --versions llvm || brew install llvm
+          llvm="$(brew --prefix llvm)/bin"
+          make -j 4 CXX="$llvm/clang++" AR="$llvm/llvm-ar" PREFIX="$PWD/build-stage" all check install
+          xcrun vtool -show-build build-stage/lib/libJCL.dylib | grep -Eq '^[[:space:]]*minos 14\.0(\.0)?$'
+          python3 -B tools/package.py "$JCL_TARGET" build-stage dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error
+
+  windows:
+    name: Build (${{ matrix.target }})
+    needs: validate
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: x86_64-pc-windows-msvc, runner: windows-2025, arch: x64, machine: IMAGE_FILE_MACHINE_AMD64}
+          - {target: aarch64-pc-windows-msvc, runner: windows-11-arm, arch: arm64, machine: IMAGE_FILE_MACHINE_ARM64}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build, test and package
+        shell: pwsh
+        env:
+          JCL_TARGET: ${{ matrix.target }}
+          JCL_ARCH: ${{ matrix.arch }}
+          JCL_MACHINE: ${{ matrix.machine }}
+        run: |
+          & .\tools\windows.cmd clang-cl $env:JCL_ARCH $env:JCL_TARGET
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $headers = llvm-readobj --file-headers build-stage/bin/JCL.dll
+          if ($LASTEXITCODE -ne 0 -or ($headers -join "`n") -notmatch $env:JCL_MACHINE) {
+              throw 'Unexpected PE machine type'
+          }
+          python -B tools/package.py $env:JCL_TARGET build-stage dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error
+
+  docs:
+    name: Package Doxygen
+    needs: validate
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and package API documentation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y doxygen
+          make docs
+          python3 -B tools/package.py docs build/docs/html dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-docs
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    name: Sign and publish GitHub release
+    needs: [validate, linux, macos, windows, docs]
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+      - name: Verify and sign archives
+        env:
+          JCL_RELEASE_GPG_PRIVATE_KEY: ${{ secrets.JCL_RELEASE_GPG_PRIVATE_KEY }}
+          JCL_RELEASE_GPG_PASSPHRASE: ${{ secrets.JCL_RELEASE_GPG_PASSPHRASE }}
+          JCL_RELEASE_GPG_FINGERPRINT: ${{ vars.JCL_RELEASE_GPG_FINGERPRINT }}
+        run: python3 -B tools/release.py dist
+      - name: Upload signed assets and publish draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(python3 tools/version.py --tag "$GITHUB_REF_NAME")
+          args=()
+          if [[ "${version%%+*}" == *-* ]]; then
+            args+=(--prerelease)
+          fi
+          if draft=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft); then
+            [[ "$draft" == true ]] || exit 1
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag --generate-notes "${args[@]}"
+          fi
+          gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' | sort > "$RUNNER_TEMP/remote-assets"
+          find dist -maxdepth 1 -type f -printf '%f\n' | sort > "$RUNNER_TEMP/local-assets"
+          diff -u "$RUNNER_TEMP/local-assets" "$RUNNER_TEMP/remote-assets"
+          gh release edit "$GITHUB_REF_NAME" --draft=false "${args[@]}"

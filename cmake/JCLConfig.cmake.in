@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 JCL's Contributors
+# SPDX-License-Identifier: GPL-2.0-only WITH Classpath-exception-2.0
+
+@PACKAGE_INIT@
+
+set(JCL_VERSION "@JCL_SEMVER@")
+include("${CMAKE_CURRENT_LIST_DIR}/JCLTargets.cmake")
+check_required_components(JCL)

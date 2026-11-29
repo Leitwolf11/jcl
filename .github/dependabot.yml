@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 JCL's Contributors
+# SPDX-License-Identifier: GPL-2.0-only WITH Classpath-exception-2.0
+
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

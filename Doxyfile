@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 JCL's Contributors
+# SPDX-License-Identifier: GPL-2.0-only WITH Classpath-exception-2.0
+
+PROJECT_NAME           = "JCL"
+PROJECT_NUMBER         = $(JCL_DOC_VERSION)
+OUTPUT_DIRECTORY       = build/docs
+INPUT                  = README.md include
+USE_MDFILE_AS_MAINPAGE = README.md
+RECURSIVE              = YES
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+HAVE_DOT               = NO
+QUIET                  = YES
+WARN_IF_UNDOCUMENTED   = NO
+WARN_AS_ERROR          = YES
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = YES
+PREDEFINED             = JCL_API=
