@@ -15,6 +15,12 @@ OBJECTS := $(patsubst src/%.cpp,$(BUILD_DIR)/static/%.o,$(SOURCES))
 SHARED_OBJECTS := $(patsubst src/%.cpp,$(BUILD_DIR)/shared/%.o,$(SOURCES))
 COMPILE_FLAGS := -Iinclude -std=c++14 -Wall -Wextra -Wpedantic
 TEST_RUNNER ?=
+CATCH3_DIR := third_party/catch3/extras
+CATCH3_OBJECT := $(BUILD_DIR)/catch3.o
+CATCH3_HEADERS := $(addprefix $(CATCH3_DIR)/,catch_amalgamated.hpp catch_amalgamated_third_party.hpp)
+CATCH3_CXXFLAGS ?= -O0
+TEST_COMPILE_FLAGS := -std=c++17 -isystem $(CATCH3_DIR)
+NANOBENCH_INCLUDE := third_party/nanobench/src/include
 
 ifeq ($(OS),Windows_NT)
   SHELL := sh
@@ -31,6 +37,7 @@ ifeq ($(OS),Windows_NT)
   TEST_FLAGS := -DJCL_USE_SHARED
 else
   STATIC := libJCL.a
+  TEST_COMPILE_FLAGS += -pthread
   COMPILE_FLAGS += -fPIC -fvisibility=hidden
   TEST_LINK = $(BUILD_DIR)/$(SHARED) $(TEST_RPATH)
   ifeq ($(shell uname -s),Darwin)
@@ -45,7 +52,7 @@ else
   endif
 endif
 
-.PHONY: all check test install docs clean
+.PHONY: all check test check-abi bench install docs clean
 
 all: $(BUILD_DIR)/$(STATIC) $(BUILD_DIR)/$(SHARED) $(addprefix $(BUILD_DIR)/,$(IMPORT))
 
@@ -68,15 +75,35 @@ $(BUILD_DIR)/$(SHARED): $(SHARED_OBJECTS)
 	$(CXX) $(COMPILE_FLAGS) $(CXXFLAGS) $(LDFLAGS) $(SHARED_FLAGS) -o "$@" $(SHARED_OBJECTS) $(LDLIBS)
 endif
 
-$(BUILD_DIR)/test-static$(EXE): tests/lang.cpp $(BUILD_DIR)/$(STATIC)
-	$(CXX) $(CPPFLAGS) $(COMPILE_FLAGS) $(CXXFLAGS) $(LDFLAGS) -MMD -MP "$<" "$(BUILD_DIR)/$(STATIC)" $(LDLIBS) -o "$@"
+$(CATCH3_OBJECT): $(CATCH3_DIR)/catch_amalgamated.cpp $(CATCH3_HEADERS)
+	mkdir -p "$(@D)"
+	$(CXX) $(CPPFLAGS) $(COMPILE_FLAGS) $(CATCH3_CXXFLAGS) $(TEST_COMPILE_FLAGS) -MMD -MP -c "$<" -o "$@"
 
-$(BUILD_DIR)/test-shared$(EXE): tests/lang.cpp $(BUILD_DIR)/$(SHARED) $(addprefix $(BUILD_DIR)/,$(IMPORT))
-	$(CXX) $(CPPFLAGS) $(COMPILE_FLAGS) $(CXXFLAGS) $(LDFLAGS) $(TEST_FLAGS) -MMD -MP "$<" $(TEST_LINK) $(LDLIBS) -o "$@"
+$(BUILD_DIR)/test-static$(EXE): tests/lang.cpp $(CATCH3_OBJECT) $(BUILD_DIR)/$(STATIC)
+	$(CXX) $(CPPFLAGS) $(COMPILE_FLAGS) $(CXXFLAGS) $(TEST_COMPILE_FLAGS) $(LDFLAGS) -MMD -MP "$<" "$(CATCH3_OBJECT)" "$(BUILD_DIR)/$(STATIC)" $(LDLIBS) -o "$@"
+
+$(BUILD_DIR)/test-shared$(EXE): tests/lang.cpp $(CATCH3_OBJECT) $(BUILD_DIR)/$(SHARED) $(addprefix $(BUILD_DIR)/,$(IMPORT))
+	$(CXX) $(CPPFLAGS) $(COMPILE_FLAGS) $(CXXFLAGS) $(TEST_COMPILE_FLAGS) $(LDFLAGS) $(TEST_FLAGS) -MMD -MP "$<" "$(CATCH3_OBJECT)" $(TEST_LINK) $(LDLIBS) -o "$@"
 
 check test: $(BUILD_DIR)/test-static$(EXE) $(BUILD_DIR)/test-shared$(EXE)
 	$(TEST_RUNNER) "$(BUILD_DIR)/test-static$(EXE)"
 	$(TEST_RUNNER) "$(BUILD_DIR)/test-shared$(EXE)"
+
+$(BUILD_DIR)/abi-static$(EXE): tests/abi_smoke.cpp $(BUILD_DIR)/$(STATIC)
+	$(CXX) $(CPPFLAGS) $(COMPILE_FLAGS) $(CXXFLAGS) $(LDFLAGS) -MMD -MP "$<" "$(BUILD_DIR)/$(STATIC)" $(LDLIBS) -o "$@"
+
+$(BUILD_DIR)/abi-shared$(EXE): tests/abi_smoke.cpp $(BUILD_DIR)/$(SHARED) $(addprefix $(BUILD_DIR)/,$(IMPORT))
+	$(CXX) $(CPPFLAGS) $(COMPILE_FLAGS) $(CXXFLAGS) $(LDFLAGS) $(TEST_FLAGS) -MMD -MP "$<" $(TEST_LINK) $(LDLIBS) -o "$@"
+
+check-abi: $(BUILD_DIR)/abi-static$(EXE) $(BUILD_DIR)/abi-shared$(EXE)
+	$(TEST_RUNNER) "$(BUILD_DIR)/abi-static$(EXE)"
+	$(TEST_RUNNER) "$(BUILD_DIR)/abi-shared$(EXE)"
+
+$(BUILD_DIR)/bench-lang$(EXE): benchmarks/lang.cpp $(BUILD_DIR)/$(STATIC) $(NANOBENCH_INCLUDE)/nanobench.h
+	$(CXX) $(CPPFLAGS) $(COMPILE_FLAGS) $(CXXFLAGS) $(LDFLAGS) -isystem "$(NANOBENCH_INCLUDE)" -MMD -MP "$<" "$(BUILD_DIR)/$(STATIC)" $(LDLIBS) -o "$@"
+
+bench: $(BUILD_DIR)/bench-lang$(EXE)
+	"$(BUILD_DIR)/bench-lang$(EXE)"
 
 install: all
 	install -d "$(DESTDIR)$(PREFIX)/include" "$(DESTDIR)$(PREFIX)/lib" "$(DESTDIR)$(PREFIX)/share/JCL"
@@ -99,7 +126,7 @@ docs:
 clean:
 	$(RM) -- $(OBJECTS) $(SHARED_OBJECTS) $(OBJECTS:.o=.d) $(SHARED_OBJECTS:.o=.d) \
 		"$(BUILD_DIR)/$(STATIC)" "$(BUILD_DIR)/$(SHARED)" $(addprefix $(BUILD_DIR)/,$(IMPORT)) \
-		"$(BUILD_DIR)/test-static$(EXE)" "$(BUILD_DIR)/test-shared$(EXE)" \
-		"$(BUILD_DIR)/test-static.d" "$(BUILD_DIR)/test-shared.d"
+		"$(CATCH3_OBJECT)" $(addprefix $(BUILD_DIR)/,$(addsuffix $(EXE),test-static test-shared abi-static abi-shared bench-lang)) \
+		$(addprefix $(BUILD_DIR)/,$(addsuffix .d,catch3 test-static test-shared abi-static abi-shared bench-lang))
 
--include $(OBJECTS:.o=.d) $(SHARED_OBJECTS:.o=.d) $(BUILD_DIR)/test-static.d $(BUILD_DIR)/test-shared.d
+-include $(OBJECTS:.o=.d) $(SHARED_OBJECTS:.o=.d) $(addprefix $(BUILD_DIR)/,$(addsuffix .d,catch3 test-static test-shared abi-static abi-shared bench-lang))

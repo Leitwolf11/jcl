@@ -33,6 +33,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          submodules: true
       - name: Build and test (Unix)
         if: runner.os != 'Windows'
         shell: bash
@@ -59,6 +60,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          submodules: true
       - name: Install optional build tools
         run: |
           sudo apt-get update
@@ -76,6 +78,7 @@ jobs:
           scons -j 4 check
           meson setup build-meson
           meson test -C build-meson --print-errorlogs
+          make -j 4 bench
 
   lint:
     name: actionlint, zizmor, SPDX
@@ -145,6 +148,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          submodules: true
       - name: Generate LCOV report
         run: |
           sudo apt-get update

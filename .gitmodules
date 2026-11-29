@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 JCL's Contributors
+# SPDX-License-Identifier: GPL-2.0-only WITH Classpath-exception-2.0
+
+[submodule "third_party/catch3"]
+	path = third_party/catch3
+	url = https://github.com/Progmasoft/catch3.git
+[submodule "third_party/nanobench"]
+	path = third_party/nanobench
+	url = https://github.com/martinus/nanobench.git

@@ -40,6 +40,13 @@ once the necessary Java SE foundation is in place.
 
 ## Build and test
 
+Initialize the pinned [Progmasoft Catch3](https://github.com/Progmasoft/catch3)
+and [ankerl::nanobench](https://github.com/martinus/nanobench) submodules with
+`git submodule update --init`. Catch3 requires C++17 for the test executables;
+the library and benchmarks use C++14. For a library-only build without
+submodules, use `make all`, `scons`, CMake with `-DBUILD_TESTING=OFF`, or
+Meson with `-Dtests=false`.
+
 | Build system | Commands |
 | --- | --- |
 | GNU Make (primary, defaults to Clang) | `make -j all check` |
@@ -54,6 +61,10 @@ GNU Make additionally requires a POSIX shell and core utilities and uses
 `JCL::static` and `JCL::shared` on installation. The Windows shared library uses
 `JCL_USE_SHARED` and the dynamic MSVC runtime when consumed outside the provided
 build targets.
+
+Run the nanobench numeric-text benchmarks with `make bench` or `scons bench`.
+With CMake, configure `-DJCL_BUILD_BENCHMARKS=ON` and run `jcl_bench_lang`.
+With Meson, configure `-Dbenchmarks=true` and run `meson test -C build-meson --benchmark`.
 
 ## Versioning and contributions
 

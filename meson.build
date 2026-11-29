@@ -29,9 +29,25 @@ jcl_shared_dep = declare_dependency(link_with: jcl_shared, include_directories: 
 meson.override_dependency('jcl-static', jcl_static_dep)
 meson.override_dependency('jcl-shared', jcl_shared_dep)
 
-foreach linkage, dep : {'static': jcl_static_dep, 'shared': jcl_shared_dep}
-  test('lang-' + linkage, executable('test-' + linkage, 'tests/lang.cpp', dependencies: dep))
-endforeach
+if get_option('tests')
+  catch3_inc = include_directories('third_party/catch3/extras', is_system: true)
+  threads = dependency('threads')
+  test_options = ['cpp_std=c++17']
+  catch3 = static_library('jcl-catch3', 'third_party/catch3/extras/catch_amalgamated.cpp',
+                          dependencies: threads, override_options: test_options)
+  catch3_dep = declare_dependency(link_with: catch3, include_directories: catch3_inc, dependencies: threads)
+  foreach linkage, dep : {'static': jcl_static_dep, 'shared': jcl_shared_dep}
+    test('lang-' + linkage, executable('test-' + linkage, 'tests/lang.cpp',
+         dependencies: [dep, catch3_dep], override_options: test_options))
+  endforeach
+endif
+
+if get_option('benchmarks')
+  nanobench_inc = include_directories('third_party/nanobench/src/include', is_system: true)
+  benchmark_exe = executable('bench-lang', 'benchmarks/lang.cpp',
+                             dependencies: jcl_static_dep, include_directories: nanobench_inc)
+  benchmark('lang', benchmark_exe)
+endif
 
 install_subdir('include/jcl', install_dir: get_option('includedir'))
 install_data('README.md', 'VERSION', install_dir: get_option('datadir') / 'JCL')
