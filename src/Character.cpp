@@ -9,8 +9,8 @@ namespace jcl {
 namespace java {
 namespace lang {
 
-constexpr int Character::MIN_RADIX;
-constexpr int Character::MAX_RADIX;
+const int Character::MIN_RADIX;
+const int Character::MAX_RADIX;
 
 Character::Character(char16_t value) noexcept : value_(value) {}
 

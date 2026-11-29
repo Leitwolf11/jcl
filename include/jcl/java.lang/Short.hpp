@@ -20,10 +20,10 @@ class JCL_API Short final : public Object, public Number, public Comparable<Shor
 public:
     explicit Short(std::int16_t value) noexcept;
 
-    static constexpr std::int16_t MIN_VALUE = (std::numeric_limits<std::int16_t>::min)();
-    static constexpr std::int16_t MAX_VALUE = (std::numeric_limits<std::int16_t>::max)();
-    static constexpr int SIZE = 16;
-    static constexpr int BYTES = 2;
+    static const std::int16_t MIN_VALUE = (std::numeric_limits<std::int16_t>::min)();
+    static const std::int16_t MAX_VALUE = (std::numeric_limits<std::int16_t>::max)();
+    static const int SIZE = 16;
+    static const int BYTES = 2;
 
     std::int8_t byteValue() const noexcept override;
     std::int16_t shortValue() const noexcept override;

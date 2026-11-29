@@ -20,10 +20,10 @@ class JCL_API Long final : public Object, public Number, public Comparable<Long>
 public:
     explicit Long(std::int64_t value) noexcept;
 
-    static constexpr std::int64_t MIN_VALUE = (std::numeric_limits<std::int64_t>::min)();
-    static constexpr std::int64_t MAX_VALUE = (std::numeric_limits<std::int64_t>::max)();
-    static constexpr int SIZE = 64;
-    static constexpr int BYTES = 8;
+    static const std::int64_t MIN_VALUE = (std::numeric_limits<std::int64_t>::min)();
+    static const std::int64_t MAX_VALUE = (std::numeric_limits<std::int64_t>::max)();
+    static const int SIZE = 64;
+    static const int BYTES = 8;
 
     std::int32_t intValue() const noexcept override;
     std::int64_t longValue() const noexcept override;

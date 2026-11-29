@@ -17,8 +17,8 @@ class JCL_API Character final : public Object, public Comparable<Character> {
 public:
     explicit Character(char16_t value) noexcept;
 
-    static constexpr int MIN_RADIX = 2;
-    static constexpr int MAX_RADIX = 36;
+    static const int MIN_RADIX = 2;
+    static const int MAX_RADIX = 36;
 
     /// Returns the digit value in radix, or -1 for invalid input.
     static int digit(std::int32_t codePoint, int radix) noexcept;
