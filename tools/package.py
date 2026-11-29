@@ -22,6 +22,15 @@ TARGETS = (
     "x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc",
 )
 LICENSE = "GPL-2.0-only WITH Classpath-exception-2.0"
+DEVELOPMENT_FILES = (
+    "third_party/catch3/extras/catch_amalgamated.cpp",
+    "third_party/catch3/extras/catch_amalgamated.hpp",
+    "third_party/catch3/extras/catch_amalgamated_third_party.hpp",
+    "third_party/catch3/LICENSE.txt",
+    "third_party/catch3/PATENTS.md",
+    "third_party/nanobench/src/include/nanobench.h",
+    "third_party/nanobench/LICENSE",
+)
 
 
 def command(*args):
@@ -117,7 +126,10 @@ def write_sidecars(path, target, release, libraries):
             "hashes": [{"alg": "SHA-256", "content": digest}],
             "properties": [{"name": "jcl:target", "value": target}],
         }},
-        "components": dependencies,
+        "components": dependencies + [
+            {"type": "library", "name": name, "scope": "excluded"}
+            for name in ("Progmasoft Catch3", "ankerl::nanobench")
+        ],
         "dependencies": [{"ref": package_ref, "dependsOn": [lib["bom-ref"] for lib in dependencies]}],
     }
     path.with_name(path.name + ".cdx.json").write_text(
@@ -138,14 +150,16 @@ def package(target, stage, output):
     files = {path: stage / path for path in paths}
     files.update(tree(ROOT / "include", "include"))
     files.update(tree(ROOT / "LICENSES", "LICENSES"))
-    for path in ("README.md", "VERSION", "REUSE.toml", "Makefile", "CMakeLists.txt", "SConstruct",
-                 "meson.build", "Doxyfile"):
+    for path in (".gitmodules", "README.md", "VERSION", "REUSE.toml", "Makefile", "CMakeLists.txt",
+                 "SConstruct", "meson.build", "meson_options.txt", "Doxyfile", *DEVELOPMENT_FILES):
         files[f"source/{path}"] = ROOT / path
     files.update(tree(ROOT / "include", "source/include"))
     files.update(tree(ROOT / "src", "source/src"))
     files.update(tree(ROOT / "tests", "source/tests"))
+    files.update(tree(ROOT / "benchmarks", "source/benchmarks"))
     files.update(tree(ROOT / "cmake", "source/cmake"))
     files.update(tree(ROOT / "LICENSES", "source/LICENSES"))
+    files.update(tree(ROOT / "third_party/catch3/LICENSES", "source/third_party/catch3/LICENSES"))
     for path in (ROOT / "tools").iterdir():
         if path.is_file():
             files[f"source/tools/{path.name}"] = path

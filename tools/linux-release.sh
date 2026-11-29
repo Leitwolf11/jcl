@@ -83,7 +83,7 @@ else
 fi
 
 make -j "$(nproc)" BUILD_DIR="$build" CXX="$cxx" LDFLAGS=-fuse-ld=lld \
-    TEST_RUNNER="$emulator" PREFIX="$stage" all check install
+    TEST_RUNNER="$emulator" PREFIX="$stage" all check-abi install
 
 if [[ "$libc" == glibc ]]; then
     highest=$(readelf --version-info "$stage/lib/libJCL.so" \

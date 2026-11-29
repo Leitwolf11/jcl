@@ -1,0 +1,5 @@
+# SPDX-FileCopyrightText: 2026 JCL's Contributors
+# SPDX-License-Identifier: GPL-2.0-only WITH Classpath-exception-2.0
+
+option('tests', type: 'boolean', value: true, description: 'Build the Catch3 test suites')
+option('benchmarks', type: 'boolean', value: false, description: 'Build the nanobench microbenchmarks')
