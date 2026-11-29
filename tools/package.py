@@ -27,7 +27,6 @@ DEVELOPMENT_FILES = (
     "third_party/catch3/extras/catch_amalgamated.hpp",
     "third_party/catch3/extras/catch_amalgamated_third_party.hpp",
     "third_party/catch3/LICENSE.txt",
-    "third_party/catch3/PATENTS.md",
     "third_party/nanobench/src/include/nanobench.h",
     "third_party/nanobench/LICENSE",
 )
