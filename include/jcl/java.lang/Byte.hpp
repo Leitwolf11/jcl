@@ -20,10 +20,10 @@ class JCL_API Byte final : public Object, public Number, public Comparable<Byte>
 public:
     explicit Byte(std::int8_t value) noexcept;
 
-    static constexpr std::int8_t MIN_VALUE = (std::numeric_limits<std::int8_t>::min)();
-    static constexpr std::int8_t MAX_VALUE = (std::numeric_limits<std::int8_t>::max)();
-    static constexpr int SIZE = 8;
-    static constexpr int BYTES = 1;
+    static const std::int8_t MIN_VALUE = (std::numeric_limits<std::int8_t>::min)();
+    static const std::int8_t MAX_VALUE = (std::numeric_limits<std::int8_t>::max)();
+    static const int SIZE = 8;
+    static const int BYTES = 1;
 
     std::int8_t byteValue() const noexcept override;
     std::int16_t shortValue() const noexcept override;

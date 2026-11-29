@@ -20,10 +20,10 @@ class JCL_API Integer final : public Object, public Number, public Comparable<In
 public:
     explicit Integer(std::int32_t value) noexcept;
 
-    static constexpr std::int32_t MIN_VALUE = (std::numeric_limits<std::int32_t>::min)();
-    static constexpr std::int32_t MAX_VALUE = (std::numeric_limits<std::int32_t>::max)();
-    static constexpr int SIZE = 32;
-    static constexpr int BYTES = 4;
+    static const std::int32_t MIN_VALUE = (std::numeric_limits<std::int32_t>::min)();
+    static const std::int32_t MAX_VALUE = (std::numeric_limits<std::int32_t>::max)();
+    static const int SIZE = 32;
+    static const int BYTES = 4;
 
     std::int32_t intValue() const noexcept override;
     std::int64_t longValue() const noexcept override;

@@ -156,22 +156,23 @@ std::int16_t Number::shortValue() const
     return NumericSupport::narrow<std::int16_t>(intValue());
 }
 
-constexpr std::int8_t Byte::MIN_VALUE;
-constexpr std::int8_t Byte::MAX_VALUE;
-constexpr int Byte::SIZE;
-constexpr int Byte::BYTES;
-constexpr std::int16_t Short::MIN_VALUE;
-constexpr std::int16_t Short::MAX_VALUE;
-constexpr int Short::SIZE;
-constexpr int Short::BYTES;
-constexpr std::int32_t Integer::MIN_VALUE;
-constexpr std::int32_t Integer::MAX_VALUE;
-constexpr int Integer::SIZE;
-constexpr int Integer::BYTES;
-constexpr std::int64_t Long::MIN_VALUE;
-constexpr std::int64_t Long::MAX_VALUE;
-constexpr int Long::SIZE;
-constexpr int Long::BYTES;
+// Give C++14 and newer consumers the same external definitions.
+const std::int8_t Byte::MIN_VALUE;
+const std::int8_t Byte::MAX_VALUE;
+const int Byte::SIZE;
+const int Byte::BYTES;
+const std::int16_t Short::MIN_VALUE;
+const std::int16_t Short::MAX_VALUE;
+const int Short::SIZE;
+const int Short::BYTES;
+const std::int32_t Integer::MIN_VALUE;
+const std::int32_t Integer::MAX_VALUE;
+const int Integer::SIZE;
+const int Integer::BYTES;
+const std::int64_t Long::MIN_VALUE;
+const std::int64_t Long::MAX_VALUE;
+const int Long::SIZE;
+const int Long::BYTES;
 
 Byte::Byte(std::int8_t value) noexcept : value_(value) {}
 

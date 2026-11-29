@@ -70,6 +70,9 @@ TEST_CASE("Boolean parses only case-insensitive true", "[boolean]")
 
 TEST_CASE("Character validates code points and radix", "[character]")
 {
+    static_assert(Character::MIN_RADIX == 2 && Character::MAX_RADIX == 36, "Constant-expression radix limits");
+    const int* volatile maximum = &Character::MAX_RADIX;
+    CHECK(*maximum == 36);
     CHECK(Character{u'a'}.equals(Character{u'a'}));
     CHECK(Character{u'a'}.toString() == u"a");
     CHECK(Character::digit(U'\U0001D7E1', 10) == 9);
@@ -177,6 +180,9 @@ TEST_CASE("Integer parses signed text, rejecting invalid UTF-16 inputs", "[integ
 
 TEST_CASE("Long parses signed 64-bit values and hashes both halves", "[long][number]")
 {
+    static_assert(Long::MIN_VALUE < 0 && Long::SIZE == 64 && Long::BYTES == 8, "Constant-expression Long limits");
+    const std::int64_t* volatile maximum = &Long::MAX_VALUE;
+    CHECK(*maximum == INT64_C(9223372036854775807));
     CHECK(Long::parseLong(u"9223372036854775807") == Long::MAX_VALUE);
     CHECK(Long::compare(Long::MAX_VALUE, Long::MIN_VALUE) == 1);
     CHECK(Long::hashCode(-1) == 0);
