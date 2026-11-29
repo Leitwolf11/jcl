@@ -78,10 +78,12 @@ preserve the signed-off commit messages. Dependency updates are also subject
 to DCO; a maintainer should submit a signed-off commit for a Dependabot update
 that does not carry the required trailer.
 
-Enable the repository in Codacy and Codecov, including Codecov's GitHub Actions
-OIDC upload, then rerun the Fish command with `--enable-coverage`. It reads
-`GITHUB_CODACY_API_TOKEN` from Fish and sends it directly to the GitHub secret.
-LCOV is attached to CI runs; publishing to the services is enabled for `main`.
+Enable the repository in Codacy and Codecov, then rerun the Fish command with
+`--enable-codacy --enable-codecov`. The Codacy option uses
+`GITHUB_CODACY_API_TOKEN` from Fish to obtain a repository-scoped coverage token
+and stores only that scoped token in GitHub. Codecov authenticates via GitHub
+Actions OIDC. LCOV is attached to CI runs; publishing to either service is
+enabled independently for `main`.
 
 Configure the `release` environment with `JCL_RELEASE_GPG_FINGERPRINT`,
 `JCL_RELEASE_GPG_PRIVATE_KEY` and, for an encrypted key, `JCL_RELEASE_GPG_PASSPHRASE`.

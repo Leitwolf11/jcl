@@ -93,6 +93,7 @@ endif
 	cp -R LICENSES "$(DESTDIR)$(PREFIX)/share/JCL/"
 
 docs:
+	mkdir -p build/docs
 	JCL_DOC_VERSION="$$(cat VERSION)" doxygen Doxyfile
 
 clean:
