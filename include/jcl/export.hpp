@@ -5,6 +5,7 @@
 #define JCL_EXPORT_HPP
 
 #if defined(_WIN32)
+#  define JCL_TEMPLATE_API
 #  if defined(JCL_BUILD_SHARED)
 #    define JCL_API __declspec(dllexport)
 #  elif defined(JCL_USE_SHARED)
@@ -14,6 +15,7 @@
 #  endif
 #else
 #  define JCL_API __attribute__((visibility("default")))
+#  define JCL_TEMPLATE_API JCL_API
 #endif
 
 #endif

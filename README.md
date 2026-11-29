@@ -13,10 +13,10 @@ C++14. The reference versions are Java SE 17 and Jakarta EE 11.
 The documented declarations in `include/jcl/java.lang/` are the initial public
 API. Public include directories preserve dots in Java package names; the
 corresponding C++ namespace is `jcl::java::lang`. Concrete object types derive
-from `Object`. Pure virtual interfaces are independent of `Object`; `Integer`
-and `Long` both derive from `Object` and implement `Number`. The initial API
-also includes `Boolean`, `Character` and the
-exception types required by signed numeric parsing. Classes are `final` only
+from `Object`. Pure virtual interfaces are independent of `Object`. `Byte`,
+`Short`, `Integer`, and `Long` implement `Number`; these four wrappers and
+`Boolean` and `Character` all implement their own `Comparable<T>` specialization.
+The API includes the exceptions required by signed numeric parsing. Classes are `final` only
 where their Java counterparts are `final`. Text uses UTF-16 via
 `std::u16string`; pointer overloads accept NUL-terminated strings and Java-style
 null inputs. C++ exception diagnostics are provided by `what()`.
@@ -63,6 +63,10 @@ omit optional SemVer build metadata. Versions below `1.0.0`
 allow API changes. Starting with `1.0.0`, incompatible API changes require a
 major version bump, compatible additions a minor bump, and compatible fixes a
 patch bump. A published release and its tag are immutable.
+
+The planned release stages are **Alpha → Beta → RC → Stable**. The first
+cycle starts at `v0.1.0-alpha.1`, with `v0.1.0-beta.1`, `v0.1.0-rc.1`, and
+`v0.1.0` as the corresponding Beta, RC, and Stable tags.
 
 All commits need a [Developer Certificate of Origin](https://developercertificate.org/)
 sign-off matching the commit author (`git commit -s`). Every source file needs
